@@ -42,7 +42,7 @@ describe("local mode", () => {
     expect(replies[0]).toMatchObject({ type: "joined", room: LOCAL_ROOM });
     const state = lastState();
     expect(state.local).toBe(true);
-    expect(state.players!.map((player) => player.name)).toEqual(["Red", "Blue", "Green", "Orange"]);
+    expect(state.players!.map((player) => player.name)).toEqual(["Red", "Blue", "Green", "Pink"]);
     expect(state.game).not.toBeNull();
   });
 

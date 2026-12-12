@@ -106,7 +106,7 @@ With the Python server, rooms live in memory, so restarting it ends all games.
 
 Switch on **Local mode: everyone plays on this device** above the new-game buttons to play on one screen.
 There is no room code, link or QR code, and nobody picks a pawn: the players are simply Red, Blue, Green
-and Orange, and the board shows the moves of whoever's turn it is. The board doesn't turn between turns,
+and Pink, and the board shows the moves of whoever's turn it is. The board doesn't turn between turns,
 just like a real one on a table.
 
 - **Undo last move** takes back the last move or wall. Only the last one, and only in local mode.

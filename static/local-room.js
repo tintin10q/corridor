@@ -244,7 +244,7 @@ var Game = class _Game {
 var MAX_NAME_LENGTH = 20;
 var MAX_IMAGE_URL_LENGTH = 1e3;
 var COLOR_PATTERN = /^#[0-9a-f]{6}$/;
-var DEFAULT_COLORS = ["#e63946", "#457b9d", "#2a9d8f", "#f4a261"];
+var DEFAULT_COLORS = ["#e63946", "#457b9d", "#2a9d8f", "#d64c9f"];
 var ClientError = class extends Error {
 };
 function newRoom(code, message) {
@@ -379,7 +379,7 @@ function stateFor(room, seat, connectedTokens) {
 // src/local-room.ts
 var LOCAL_ROOM = "LOCAL";
 var SAVE_KEY = "quoridor-local-game";
-var COLOR_NAMES = ["Red", "Blue", "Green", "Orange"];
+var COLOR_NAMES = ["Red", "Blue", "Green", "Pink"];
 var HOST_TOKEN = tokenOf(0);
 var WEBSOCKET_OPEN = 1;
 function tokenOf(seat) {

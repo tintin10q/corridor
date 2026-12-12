@@ -192,8 +192,24 @@
   #rulesDialog li { margin: 3px 0; }
   h1 { display: flex; align-items: center; gap: 10px; }
   h1 img { width: 40px; height: 40px; }
-  .switch { display: flex; gap: 8px; align-items: center; font-size: 1rem; color: var(--text); margin: 0 0 12px; cursor: pointer; }
-  .switch input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+  .switch { display: flex; gap: 12px; align-items: center; min-height: 48px; -webkit-tap-highlight-color: transparent; font-size: 1rem; color: var(--text); margin: 0 0 8px; cursor: pointer; }
+  .switch input {
+    appearance: none; -webkit-appearance: none;
+    position: relative; flex: none; margin: 0;
+    width: 60px; height: 34px; border-radius: 17px;
+    background: var(--border); cursor: pointer;
+    transition: background 0.2s;
+  }
+  .switch input::before {
+    content: ""; position: absolute; top: 3px; left: 3px;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: white; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    transition: transform 0.2s;
+  }
+  .switch input:checked { background: var(--accent); }
+  .switch input:checked::before { transform: translateX(26px); }
+  .switch input:disabled { opacity: 0.6; cursor: default; }
+  .switch input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   /* Local mode: nobody joins from elsewhere, so hide everything about rooms, links and pawns. */
   body:has(#localMode:checked) #lobby .online-only, #gameScreen.local .online-only { display: none !important; }
   #gameScreen:not(.local) .local-only { display: none !important; }
@@ -234,7 +250,7 @@
 
     <div class="panel">
       <h2 style="margin-top:0">Start a game</h2>
-      <label class="switch"><input id="localMode" type="checkbox"> Local mode: everyone plays on this device</label>
+      <label class="switch"><input id="localMode" type="checkbox" role="switch"> Local mode: everyone plays on this device</label>
       <p id="offlineNote" class="muted hidden">You are offline, so only local mode works right now.</p>
       <div class="row">
         <button id="createTwoButton" class="primary">New 2-player game</button>
