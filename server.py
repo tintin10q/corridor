@@ -24,7 +24,15 @@ from websockets.http11 import Request, Response
 
 from game import Game, IllegalAction, Wall
 
-INDEX_HTML = Path(__file__).parent / "static" / "index.html"
+STATIC_DIR = (Path(__file__).parent / "static").resolve()
+CONTENT_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".webmanifest": "application/manifest+json",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+}
 ROOM_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 ROOM_CODE_LENGTH = 4
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
@@ -315,16 +323,25 @@ def qr_code_svg(request: Request) -> bytes | None:
     return svg.getvalue()
 
 
+def static_file(path: str) -> Path | None:
+    """The file in static/ that a URL path asks for, or None. Never a file outside static/."""
+    relative = "index.html" if path == "/" else path.lstrip("/")
+    file = (STATIC_DIR / relative).resolve()
+    is_inside_static = file.is_relative_to(STATIC_DIR)
+    is_known_file = file.is_file() and file.suffix in CONTENT_TYPES
+    return file if is_inside_static and is_known_file else None
+
+
 def serve_page(connection: ServerConnection, request: Request) -> Response | None:
     path = urlsplit(request.path).path
     if path == "/ws":
         return None
-    if path == "/":
-        body = INDEX_HTML.read_bytes()
-        content_type = "text/html; charset=utf-8"
-    elif path == "/qr.svg" and (svg := qr_code_svg(request)) is not None:
+    if path == "/qr.svg" and (svg := qr_code_svg(request)) is not None:
         body = svg
         content_type = "image/svg+xml"
+    elif (file := static_file(path)) is not None:
+        body = file.read_bytes()
+        content_type = CONTENT_TYPES[file.suffix]
     else:
         return connection.respond(HTTPStatus.NOT_FOUND, "Not found\n")
     headers = Headers([("Content-Type", content_type), ("Content-Length", str(len(body)))])

@@ -7,12 +7,17 @@
     "deploy": "wrangler deploy",
     "types": "wrangler types",
     "check": "wrangler types && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:client": "esbuild src/local-room.ts --bundle --format=esm --target=es2022 --outfile=../static/local-room.js --banner:js=\"// Generated from cloudflare/src/local-room.ts by npm run build:client. Do not edit.\"",
+    "build:icons": "pwa-assets-generator"
   },
   "dependencies": {
     "uqr": "^0.1.3"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@vite-pwa/assets-generator": "^2.0.0",
+    "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "wrangler": "^4.173.1"
