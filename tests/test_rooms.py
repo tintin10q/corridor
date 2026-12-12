@@ -1,7 +1,7 @@
 """Leaving, reconnecting and host controls, tested through a real server and websocket clients.
 
-Set QUORIDOR_TEST_URL to run these against another server instead, such as the Cloudflare version:
-    QUORIDOR_TEST_URL=ws://127.0.0.1:8787 python -m pytest tests/test_rooms.py
+Set CORRIDOR_TEST_URL to run these against another server instead, such as the Cloudflare version:
+    CORRIDOR_TEST_URL=ws://127.0.0.1:8787 python -m pytest tests/test_rooms.py
 """
 
 import asyncio
@@ -56,7 +56,7 @@ class Client:
 @asynccontextmanager
 async def running_server():
     """The base websocket address of the server under test."""
-    if external_url := os.environ.get("QUORIDOR_TEST_URL"):
+    if external_url := os.environ.get("CORRIDOR_TEST_URL"):
         yield external_url.rstrip("/")
         return
     async with serve(server.handle_connection, "127.0.0.1", 0) as running:
@@ -70,7 +70,7 @@ def socket_url(base_url: str, join_message: dict) -> str:
 
 
 def run_with_server(scenario):
-    """Run scenario(open_client) against a fresh server on a free port, or the one in QUORIDOR_TEST_URL."""
+    """Run scenario(open_client) against a fresh server on a free port, or the one in CORRIDOR_TEST_URL."""
 
     async def main():
         async with running_server() as base_url:

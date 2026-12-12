@@ -1,4 +1,4 @@
-"""Quoridor rules for 2, 3 and 4 players, following the official rulebook.
+"""Corridor rules for 2, 3 and 4 players, following the official rulebook.
 
 The rulebook has no 3-player variant. Ours uses the 4-player rules with 7 walls
 each and the right-hand seat left empty.

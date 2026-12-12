@@ -1,4 +1,4 @@
-"""Quoridor server: serves the web page and runs games over websockets.
+"""Corridor server: serves the web page and runs games over websockets.
 
 Run with:  python server.py            (listens on 0.0.0.0:8000)
 """

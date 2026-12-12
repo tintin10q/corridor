@@ -23,8 +23,8 @@ import {
   takeSeat,
 } from "./room";
 
-export const ROOM_CODE_HEADER = "X-Quoridor-Room";
-export const MAY_CREATE_HEADER = "X-Quoridor-May-Create";
+export const ROOM_CODE_HEADER = "X-Corridor-Room";
+export const MAY_CREATE_HEADER = "X-Corridor-May-Create";
 export const ROOM_CODE_TAKEN = 409;
 
 const ROOM_KEY = "room";
@@ -36,7 +36,7 @@ const QR_CODE_CACHE_CONTROL = "public, max-age=86400, immutable";
 
 interface SocketAttachment {
   code: string;
-  origin: string; // for the shareable link, e.g. https://quoridor.example.workers.dev
+  origin: string; // for the shareable link, e.g. https://corridor.example.workers.dev
   mayCreate: boolean;
   token: string | null; // null until the socket has joined, and again once it was sent away
 }

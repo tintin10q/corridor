@@ -378,7 +378,7 @@ function stateFor(room, seat, connectedTokens) {
 
 // src/local-room.ts
 var LOCAL_ROOM = "LOCAL";
-var SAVE_KEY = "quoridor-local-game";
+var SAVE_KEY = "corridor-local-game";
 var COLOR_NAMES = ["Red", "Blue", "Green", "Purple"];
 var HOST_TOKEN = tokenOf(0);
 var WEBSOCKET_OPEN = 1;
