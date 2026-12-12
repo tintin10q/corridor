@@ -97,7 +97,7 @@ The Python server stays the one to use at the camp without internet; both server
   and end the room, which sends everyone back to the main page. If the host leaves, the next player
   (preferring one who is online) becomes host. The room disappears once the last player leaves.
 
-Rooms live in memory, so restarting the server ends all games.
+With the Python server, rooms live in memory, so restarting it ends all games.
 
 ## Development
 
