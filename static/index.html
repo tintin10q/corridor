@@ -346,8 +346,8 @@
 <script type="module">
 import { LOCAL_ROOM, LocalRoom } from "/local-room.js";
 
-const PROFILE_KEY = "quoridor-profile";
-const INSTALL_HINT_KEY = "quoridor-install-hint-hidden";
+const PROFILE_KEY = "corridor-profile";
+const INSTALL_HINT_KEY = "corridor-install-hint-hidden";
 const OFFLINE_STATUS = "You are offline. The game goes on when you are back online.";
 const ROTATION_BY_SEAT = { 2: ["0deg", "180deg"], 3: ["0deg", "-90deg", "180deg"], 4: ["0deg", "-90deg", "180deg", "90deg"] };
 const canHover = matchMedia("(hover: hover)").matches;
@@ -371,7 +371,7 @@ function writeStorage(key, value) {
 function removeStorage(key) {
   try { localStorage.removeItem(key); } catch { /* not important */ }
 }
-function tokenKey(room) { return `quoridor-token-${room}`; }
+function tokenKey(room) { return `corridor-token-${room}`; }
 const safeStorage = { getItem: readStorage, setItem: writeStorage, removeItem: removeStorage };
 
 // ----- profile -----

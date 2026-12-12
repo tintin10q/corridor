@@ -2,7 +2,7 @@
 
 <img src="static/icons/logo.svg" alt="Corridor logo" width="96" align="right">
 
-Quoridor in the browser for 2, 3 or 4 players, played over websockets, under the name Corridor.
+A board game in the browser for 2, 3 or 4 players, played over websockets.
 One person runs the server on their laptop; everyone else joins from a browser
 with a room code or a shareable link. No accounts.
 Or switch on **local mode** and pass one phone, tablet or laptop around: that works offline too.
@@ -151,5 +151,5 @@ cd cloudflare
 npm test             # the rules, room logic and local mode, including a port of tests/test_game.py
 npm run check        # type check
 npm run dev          # then, from the repository root, run the websocket tests against it:
-QUORIDOR_TEST_URL=ws://127.0.0.1:8787 python -m pytest tests/test_rooms.py
+CORRIDOR_TEST_URL=ws://127.0.0.1:8787 python -m pytest tests/test_rooms.py
 ```
