@@ -39,7 +39,7 @@ LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
 MAX_NAME_LENGTH = 20
 MAX_IMAGE_URL_LENGTH = 1000
 COLOR_PATTERN = re.compile(r"^#[0-9a-fA-F]{6}$")
-DEFAULT_COLORS = ("#e63946", "#457b9d", "#2a9d8f", "#d64c9f")
+DEFAULT_COLORS = ("#e63946", "#457b9d", "#2a9d8f", "#8a5cc7")
 HOST_ACTIONS = ("kick", "restart", "end_room")
 
 

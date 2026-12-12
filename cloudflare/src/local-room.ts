@@ -14,7 +14,7 @@ import { ClientError, DEFAULT_COLORS, type Message, type RoomData, applyAction, 
 /** The room code of a local game. Server room codes have 4 letters, so this one never clashes. */
 export const LOCAL_ROOM = "LOCAL";
 const SAVE_KEY = "quoridor-local-game";
-const COLOR_NAMES = ["Red", "Blue", "Green", "Pink"]; // in the order of DEFAULT_COLORS
+const COLOR_NAMES = ["Red", "Blue", "Green", "Purple"]; // in the order of DEFAULT_COLORS
 const HOST_TOKEN = tokenOf(0);
 const WEBSOCKET_OPEN = 1;
 
