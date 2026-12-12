@@ -1,7 +1,14 @@
-"""Leaving, reconnecting and host controls, tested through a real server and websocket clients."""
+"""Leaving, reconnecting and host controls, tested through a real server and websocket clients.
+
+Set QUORIDOR_TEST_URL to run these against another server instead, such as the Cloudflare version:
+    QUORIDOR_TEST_URL=ws://127.0.0.1:8787 python -m pytest tests/test_rooms.py
+"""
 
 import asyncio
 import json
+import os
+from contextlib import asynccontextmanager
+from urllib.parse import quote
 
 import pytest
 from websockets.asyncio.client import ClientConnection, connect
@@ -46,20 +53,36 @@ class Client:
                 state = message
 
 
+@asynccontextmanager
+async def running_server():
+    """The base websocket address of the server under test."""
+    if external_url := os.environ.get("QUORIDOR_TEST_URL"):
+        yield external_url.rstrip("/")
+        return
+    async with serve(server.handle_connection, "127.0.0.1", 0) as running:
+        port = running.sockets[0].getsockname()[1]
+        yield f"ws://127.0.0.1:{port}"
+
+
+def socket_url(base_url: str, join_message: dict) -> str:
+    room = join_message.get("room")
+    return f"{base_url}/ws?room={quote(room)}" if room else f"{base_url}/ws"
+
+
 def run_with_server(scenario):
-    """Run scenario(open_client) against a fresh server on a free port."""
+    """Run scenario(open_client) against a fresh server on a free port, or the one in QUORIDOR_TEST_URL."""
 
     async def main():
-        async with serve(server.handle_connection, "127.0.0.1", 0) as running:
-            port = running.sockets[0].getsockname()[1]
+        async with running_server() as base_url:
             clients = []
 
-            async def open_client(**join_message) -> Client:
-                client = Client(await connect(f"ws://127.0.0.1:{port}/ws"))
+            async def open_client(*, expect: str = "joined", **join_message) -> Client:
+                client = Client(await connect(socket_url(base_url, join_message)))
                 clients.append(client)
                 await client.send(**join_message)
-                joined = await client.next("joined")
-                client.room, client.token = joined["room"], joined["token"]
+                reply = await client.next(expect)
+                if expect == "joined":
+                    client.room, client.token = reply["room"], reply["token"]
                 return client
 
             try:
@@ -69,6 +92,10 @@ def run_with_server(scenario):
                     await client.connection.close()
 
     asyncio.run(main())
+
+
+async def assert_room_is_gone(open_client, room: str) -> None:
+    await open_client(type="join", room=room, name="Late", expect="error")
 
 
 async def two_player_room(open_client) -> tuple[Client, Client]:
@@ -183,7 +210,7 @@ def test_ending_the_room_sends_everyone_away_and_deletes_it():
         await host.send(type="end_room")
         assert (await host.next("removed"))["message"] == "The host ended the room."
         assert (await guest.next("removed"))["message"] == "The host ended the room."
-        assert host.room not in server.rooms
+        await assert_room_is_gone(open_client, host.room)
 
     run_with_server(scenario)
 
@@ -193,7 +220,7 @@ def test_room_is_deleted_when_the_last_player_leaves():
         host = await open_client(type="create", player_count=2, name="Host")
         await host.send(type="leave")
         await host.next("removed")
-        assert host.room not in server.rooms
+        await assert_room_is_gone(open_client, host.room)
 
     run_with_server(scenario)
 

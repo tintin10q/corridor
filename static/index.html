@@ -377,7 +377,9 @@ function connect(joinMessage) {
   pendingJoin = joinMessage;
   if (socket) socket.close();
   const scheme = location.protocol === "https:" ? "wss" : "ws";
-  const ws = new WebSocket(`${scheme}://${location.host}/ws`);
+  // The room code in the address lets the Cloudflare version route the socket to the room; Python ignores it.
+  const roomQuery = joinMessage.room ? `?room=${encodeURIComponent(joinMessage.room)}` : "";
+  const ws = new WebSocket(`${scheme}://${location.host}/ws${roomQuery}`);
   socket = ws;
   ws.onopen = () => ws.send(JSON.stringify(pendingJoin));
   ws.onmessage = (event) => {
