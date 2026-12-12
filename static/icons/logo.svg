@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Corridor</title>
+  <rect width="512" height="512" rx="96" fill="#7b4a2a"/>
+  <g fill="#d9b38c">
+    <rect x="40" y="40" width="120" height="120" rx="14"/>
+    <rect x="196" y="40" width="120" height="120" rx="14"/>
+    <rect x="352" y="40" width="120" height="120" rx="14"/>
+    <rect x="40" y="196" width="120" height="120" rx="14"/>
+    <rect x="196" y="196" width="120" height="120" rx="14"/>
+    <rect x="352" y="196" width="120" height="120" rx="14"/>
+    <rect x="40" y="352" width="120" height="120" rx="14"/>
+    <rect x="196" y="352" width="120" height="120" rx="14"/>
+    <rect x="352" y="352" width="120" height="120" rx="14"/>
+  </g>
+  <rect x="164" y="40" width="28" height="276" rx="8" fill="#000" opacity="0.25" transform="translate(0 5)"/>
+  <rect x="164" y="40" width="28" height="276" rx="8" fill="#2a9d8f"/>
+  <circle cx="256" cy="263" r="54" fill="#000" opacity="0.25"/>
+  <circle cx="256" cy="256" r="54" fill="#2a9d8f"/>
+  <circle cx="238" cy="238" r="14" fill="#fff" opacity="0.35"/>
+</svg>

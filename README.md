@@ -1,8 +1,11 @@
-# Quoridor
+# Corridor
 
-Quoridor in the browser for 2, 3 or 4 players, played over websockets.
+<img src="static/icons/logo.svg" alt="Corridor logo" width="96" align="right">
+
+Quoridor in the browser for 2, 3 or 4 players, played over websockets, under the name Corridor.
 One person runs the server on their laptop; everyone else joins from a browser
 with a room code or a shareable link. No accounts.
+Or switch on **local mode** and pass one phone, tablet or laptop around: that works offline too.
 
 ![A 4-player game: four pawns race to their own side while placing walls in their colour, ending in a win](docs/gameplay.gif)
 
@@ -99,6 +102,26 @@ The Python server stays the one to use at the camp without internet; both server
 
 With the Python server, rooms live in memory, so restarting it ends all games.
 
+## Local mode (pass and play)
+
+Switch on **Local mode: everyone plays on this device** above the new-game buttons to play on one screen.
+There is no room code, link or QR code, and nobody picks a pawn: the players are simply Red, Blue, Green
+and Purple, and the board shows the moves of whoever's turn it is. The board doesn't turn between turns,
+just like a real one on a table.
+
+- **Undo last move** takes back the last move or wall. Only the last one, and only in local mode.
+- The game is saved on the device, so a reload or a closed tab carries on where you were.
+  **End game** ends the game and forgets it.
+- When the device is offline, local mode is switched on and locked; it unlocks when the network is back.
+  During an online game, going offline shows a message and the game reconnects as soon as you are back online.
+
+Corridor is also an installable web app (a PWA). Once a browser has opened the site, a service worker keeps the
+files, so it starts and plays local games without a network. Every request still goes to the network first, so you
+always get the newest version when online. Chrome and Android offer to install it; on an iPhone or iPad the page shows
+a small tip to use Share → Add to Home Screen, until it is installed or the tip is hidden.
+Service workers only run on `https` or `localhost`, so this works on the Cloudflare site, not over the plain `http`
+network address of the Python server (local mode itself still works there while the page is open).
+
 ## Development
 
 ```sh
@@ -109,7 +132,14 @@ python -m pytest
 - `game.py` holds the rules and knows nothing about networking.
 - `server.py` serves the page, manages rooms and relays moves. The server checks every move,
   and sends each player the moves and walls that are legal for them.
-- `static/index.html` is the whole client.
+- `static/index.html` is the whole client. `static/sw.js` is the service worker and `static/manifest.webmanifest`
+  the app manifest.
+- `cloudflare/src/local-room.ts` is local mode: it runs `room.ts` and `game.ts` in the browser behind the same
+  interface as a WebSocket, so the page talks to it like to a server. `npm run build:client` bundles it into
+  `static/local-room.js`, which is committed so the Python server needs no Node.js; a test fails when it is out of date.
+- `static/icons/logo.svg` is the logo. `npm run build:icons` makes the app icons from it
+  ([@vite-pwa/assets-generator](https://vite-pwa-org.netlify.app/assets-generator/), settings in
+  `cloudflare/pwa-assets.config.ts`). `static/screenshots/` holds the screenshots in the manifest.
 - `cloudflare/src/game.ts` and `cloudflare/src/room.ts` are ports of `game.py` and the room logic in `server.py`;
   change both sides together. `cloudflare/src/server.ts` is the Durable Object that holds a room's sockets,
   and `cloudflare/src/index.ts` is the Worker that routes `/ws` and `/qr.svg` to the right room.
@@ -118,7 +148,7 @@ Testing the Cloudflare version:
 
 ```sh
 cd cloudflare
-npm test             # the rules and room logic, including a port of tests/test_game.py
+npm test             # the rules, room logic and local mode, including a port of tests/test_game.py
 npm run check        # type check
 npm run dev          # then, from the repository root, run the websocket tests against it:
 QUORIDOR_TEST_URL=ws://127.0.0.1:8787 python -m pytest tests/test_rooms.py

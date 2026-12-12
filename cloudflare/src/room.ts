@@ -10,7 +10,7 @@ import { Game, type GameData, HORIZONTAL, IllegalAction, VERTICAL, isPlayerCount
 export const MAX_NAME_LENGTH = 20;
 export const MAX_IMAGE_URL_LENGTH = 1000;
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/;
-export const DEFAULT_COLORS = ["#e63946", "#457b9d", "#2a9d8f", "#f4a261"];
+export const DEFAULT_COLORS = ["#e63946", "#457b9d", "#2a9d8f", "#8a5cc7"];
 
 /** A request we refuse. The message is shown to the player. */
 export class ClientError extends Error {}

@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quoridor</title>
+<title>Corridor</title>
+<meta name="theme-color" content="#7b4a2a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon-180x180.png">
 <style>
   :root {
     --bg: #f4efe6;
@@ -185,18 +190,43 @@
   #rulesDialog h3 { margin: 16px 0 4px; font-size: 1rem; }
   #rulesDialog ul { margin: 4px 0; padding-left: 20px; }
   #rulesDialog li { margin: 3px 0; }
+  h1 { display: flex; align-items: center; gap: 10px; }
+  h1 img { width: 40px; height: 40px; }
+  .switch { display: flex; gap: 12px; align-items: center; min-height: 48px; -webkit-tap-highlight-color: transparent; font-size: 1rem; color: var(--text); margin: 0 0 8px; cursor: pointer; }
+  .switch input {
+    appearance: none; -webkit-appearance: none;
+    position: relative; flex: none; margin: 0;
+    width: 60px; height: 34px; border-radius: 17px;
+    background: var(--border); cursor: pointer;
+    transition: background 0.2s;
+  }
+  .switch input::before {
+    content: ""; position: absolute; top: 3px; left: 3px;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: white; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    transition: transform 0.2s;
+  }
+  .switch input:checked { background: var(--accent); }
+  .switch input:checked::before { transform: translateX(26px); }
+  .switch input:disabled { opacity: 0.6; cursor: default; }
+  .switch input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Local mode: nobody joins from elsewhere, so hide everything about rooms, links and pawns. */
+  body:has(#localMode:checked) #lobby .online-only, #gameScreen.local .online-only { display: none !important; }
+  #gameScreen:not(.local) .local-only { display: none !important; }
+  #installHint { font-size: 0.85rem; text-align: center; }
+  #installHint button { padding: 0 6px; border: none; background: none; color: inherit; }
   .code { font-family: ui-monospace, monospace; font-size: 1.6rem; letter-spacing: 0.15em; font-weight: 700; }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Quoridor</h1>
+    <h1><img src="/icons/logo.svg" alt="">Corridor</h1>
     <button id="rulesButton">Rules</button>
   </header>
 
   <section id="lobby">
-    <div class="panel">
+    <div class="panel online-only">
       <h2 style="margin-top:0">Your pawn</h2>
       <div class="row">
         <div id="profilePreview" class="avatar" style="width:56px;height:56px"></div>
@@ -213,25 +243,30 @@
       <input id="pawnImage" type="url" placeholder="https://example.com/me.png">
     </div>
 
-    <div id="joinFromLink" class="panel hidden">
+    <div id="joinFromLink" class="panel online-only hidden">
       <p style="margin-top:0">You were invited to room <span id="invitedCode" class="code"></span></p>
       <button id="joinInvitedButton" class="primary">Join game</button>
     </div>
 
     <div class="panel">
       <h2 style="margin-top:0">Start a game</h2>
+      <label class="switch"><input id="localMode" type="checkbox" role="switch"> Local mode: everyone plays on this device</label>
+      <p id="offlineNote" class="muted hidden">You are offline, so only local mode works right now.</p>
       <div class="row">
         <button id="createTwoButton" class="primary">New 2-player game</button>
         <button id="createThreeButton" class="primary">New 3-player game</button>
         <button id="createFourButton" class="primary">New 4-player game</button>
       </div>
-      <label for="roomInput">Or join with a room code</label>
-      <div class="row">
-        <input id="roomInput" class="grow" type="text" maxlength="4" placeholder="ABCD" style="text-transform:uppercase">
-        <button id="joinButton">Join</button>
+      <div class="online-only">
+        <label for="roomInput">Or join with a room code</label>
+        <div class="row">
+          <input id="roomInput" class="grow" type="text" maxlength="4" placeholder="ABCD" style="text-transform:uppercase">
+          <button id="joinButton">Join</button>
+        </div>
       </div>
       <p id="lobbyError" class="error"></p>
     </div>
+    <p id="installHint" class="muted hidden">Tip: tap Share, then “Add to Home Screen” to play Corridor offline. <button id="installHintClose" aria-label="Hide this tip">✕</button></p>
   </section>
 
   <section id="gameScreen" class="hidden">
@@ -241,7 +276,7 @@
       <p id="gameError" class="error" style="text-align:center"></p>
     </div>
     <aside>
-      <div class="panel">
+      <div class="panel online-only">
         <div class="muted">Room</div>
         <div id="roomCode" class="code"></div>
         <div class="row" style="margin-top:8px">
@@ -255,11 +290,12 @@
         <p class="muted" style="margin-top:0">Click a highlighted square to move. Hover the gaps between squares and click to place a wall. On a phone, tap a gap once to preview and again to place.</p>
         <div id="roomButtons">
           <button id="rematchButton" class="primary hidden">Play again</button>
+          <button id="undoButton" class="local-only">Undo last move</button>
           <button id="restartButton" class="hidden">Restart game</button>
           <button id="leaveButton">Leave room</button>
-          <button id="endRoomButton" class="danger hidden">End room</button>
+          <button id="endRoomButton" class="danger online-only hidden">End room</button>
         </div>
-        <p id="hostNote" class="muted hidden" style="margin-bottom:0">You are the host: you can remove players, restart the game and end the room.</p>
+        <p id="hostNote" class="muted online-only hidden" style="margin-bottom:0">You are the host: you can remove players, restart the game and end the room.</p>
       </div>
     </aside>
   </section>
@@ -307,8 +343,12 @@
   <button id="rulesCloseButton" class="primary">Close</button>
 </dialog>
 
-<script>
+<script type="module">
+import { LOCAL_ROOM, LocalRoom } from "/local-room.js";
+
 const PROFILE_KEY = "quoridor-profile";
+const INSTALL_HINT_KEY = "quoridor-install-hint-hidden";
+const OFFLINE_STATUS = "You are offline. The game goes on when you are back online.";
 const ROTATION_BY_SEAT = { 2: ["0deg", "180deg"], 3: ["0deg", "-90deg", "180deg"], 4: ["0deg", "-90deg", "180deg", "90deg"] };
 const canHover = matchMedia("(hover: hover)").matches;
 
@@ -332,6 +372,7 @@ function removeStorage(key) {
   try { localStorage.removeItem(key); } catch { /* not important */ }
 }
 function tokenKey(room) { return `quoridor-token-${room}`; }
+const safeStorage = { getItem: readStorage, setItem: writeStorage, removeItem: removeStorage };
 
 // ----- profile -----
 
@@ -376,12 +417,17 @@ function fillAvatar(element, profile) {
 function connect(joinMessage) {
   pendingJoin = joinMessage;
   if (socket) socket.close();
+  const isLocal = joinMessage.room === LOCAL_ROOM;
   const scheme = location.protocol === "https:" ? "wss" : "ws";
   // The room code in the address lets the Cloudflare version route the socket to the room; Python ignores it.
   const roomQuery = joinMessage.room ? `?room=${encodeURIComponent(joinMessage.room)}` : "";
-  const ws = new WebSocket(`${scheme}://${location.host}/ws${roomQuery}`);
+  const ws = isLocal ? new LocalRoom(safeStorage) : new WebSocket(`${scheme}://${location.host}/ws${roomQuery}`);
   socket = ws;
-  ws.onopen = () => ws.send(JSON.stringify(pendingJoin));
+  let hasOpened = false;
+  ws.onopen = () => {
+    hasOpened = true;
+    ws.send(JSON.stringify(pendingJoin));
+  };
   ws.onmessage = (event) => {
     const isCurrentSocket = socket === ws;
     if (isCurrentSocket) handleMessage(JSON.parse(event.data));
@@ -389,18 +435,52 @@ function connect(joinMessage) {
   ws.onclose = (event) => {
     const isCurrentSocket = socket === ws;
     const isInRoom = currentRoom !== null;
-    if (!isCurrentSocket || !isInRoom) return;
+    if (!isCurrentSocket) return;
+    if (!isInRoom) {
+      if (!hasOpened) lobbyError.textContent = "Could not reach the server. Local mode still works.";
+      return;
+    }
     const wasReplacedByOtherTab = event.reason === "Opened in another tab";
     if (wasReplacedByOtherTab) {
       statusLine.textContent = "This game is open in another tab. Reload to play here.";
       return;
     }
+    if (!navigator.onLine) {
+      statusLine.textContent = OFFLINE_STATUS;  // the "online" event reconnects
+      return;
+    }
     statusLine.textContent = "Connection lost, reconnecting…";
     setTimeout(() => {
-      if (socket !== ws) return;
-      connect({ type: "join", room: currentRoom, token: readStorage(tokenKey(currentRoom)), ...currentProfile() });
+      if (socket === ws) reconnect();
     }, 1500);
   };
+}
+
+function reconnect() {
+  connect({ type: "join", room: currentRoom, token: readStorage(tokenKey(currentRoom)), ...currentProfile() });
+}
+
+// ----- online and offline -----
+
+/** Offline, only local mode can work, so it is switched on and locked until the network is back. */
+function showConnectivity() {
+  const isOffline = !navigator.onLine;
+  if (isOffline) localMode.checked = true;
+  localMode.disabled = isOffline;
+  offlineNote.classList.toggle("hidden", !isOffline);
+}
+
+function wentOffline() {
+  showConnectivity();
+  const isInOnlineRoom = currentRoom !== null && currentRoom !== LOCAL_ROOM;
+  if (isInOnlineRoom) statusLine.textContent = OFFLINE_STATUS;
+}
+
+/** A socket can look open after the network came back while it is dead, so always start a fresh one. */
+function cameOnline() {
+  showConnectivity();
+  const isInOnlineRoom = currentRoom !== null && currentRoom !== LOCAL_ROOM;
+  if (isInOnlineRoom) reconnect();
 }
 
 function handleMessage(message) {
@@ -439,8 +519,12 @@ function send(message) {
 // ----- lobby actions -----
 
 function createGame(playerCount) {
-  saveProfile();
   lobbyError.textContent = "";
+  if (localMode.checked) {
+    connect({ type: "create", player_count: playerCount, room: LOCAL_ROOM });
+    return;
+  }
+  saveProfile();
   connect({ type: "create", player_count: playerCount, ...currentProfile() });
 }
 
@@ -489,6 +573,11 @@ function endRoom() {
 
 // ----- game end -----
 
+/** In local mode the board always shows the seat whose turn it is, and nobody is "you". */
+function isMe(state, seat) {
+  return !state.local && seat === state.you;
+}
+
 function isOver(state) {
   return state?.game?.winner != null;  // covers a missing game and a game without winner
 }
@@ -498,11 +587,11 @@ function announceGameEnd(previousState, state) {
   if (!isOver(state)) winDialog.close();  // a new game started
   if (!hasJustEnded) return;
   const winner = state.players[state.game.winner];
-  const isMe = state.game.winner === state.you;
+  const isMyWin = isMe(state, state.game.winner);
   fillAvatar(winAvatar, winner);
-  winTitle.textContent = isMe ? "You won! 🎉" : `${winner.name} won! 🏆`;
+  winTitle.textContent = isMyWin ? "You won! 🎉" : `${winner.name} won! 🏆`;
   winDialog.showModal();
-  playEndSound(isMe);
+  playEndSound(isMyWin || state.local);
 }
 
 function playEndSound(isWinner) {
@@ -540,9 +629,13 @@ function render() {
   const game = state.game;
   roomCode.textContent = state.room;
   shareLink.value = joinUrl;
-  board.style.setProperty("--rotation", ROTATION_BY_SEAT[state.player_count][state.you]);
+  const seenFromSeat = state.local ? 0 : state.you;  // one shared screen, like a real board, does not turn
+  board.style.setProperty("--rotation", ROTATION_BY_SEAT[state.player_count][seenFromSeat]);
+  gameScreen.classList.toggle("local", Boolean(state.local));
+  undoButton.disabled = !state.can_undo;
+  leaveButton.textContent = state.local ? "End game" : "Leave room";
   const isGameOver = game !== null && game.winner !== null;
-  const isHost = state.host === state.you;
+  const isHost = state.local || state.host === state.you;
   const isGameRunning = game !== null && !isGameOver;
   rematchButton.classList.toggle("hidden", !isGameOver);
   restartButton.classList.toggle("hidden", !(isHost && isGameRunning));
@@ -563,12 +656,11 @@ function renderStatus(state) {
     return;
   }
   if (game.winner !== null) {
-    const isMe = game.winner === state.you;
-    const winnerText = isMe ? "You won! 🎉" : `${state.players[game.winner].name} won! 🏆`;
+    const winnerText = isMe(state, game.winner) ? "You won! 🎉" : `${state.players[game.winner].name} won! 🏆`;
     statusLine.textContent = `${winnerText} Game over.`;
     return;
   }
-  const isMyTurn = game.current === state.you;
+  const isMyTurn = isMe(state, game.current);
   statusLine.textContent = isMyTurn ? "Your turn" : `${state.players[game.current].name}'s turn`;
 }
 
@@ -586,14 +678,14 @@ function renderPlayers(state) {
 
     const info = document.createElement("div");
     const title = document.createElement("div");
-    const isHostRow = seat === state.host;
-    const isMe = seat === state.you;
-    title.textContent = (isWinner ? "🏆 " : "") + player.name + (isMe ? " (you)" : "") + (isHostRow ? " · host" : "") + (player.connected ? "" : " · offline");
+    const isHostRow = !state.local && seat === state.host;
+    const isMyRow = isMe(state, seat);
+    title.textContent = (isWinner ? "🏆 " : "") + player.name + (isMyRow ? " (you)" : "") + (isHostRow ? " · host" : "") + (player.connected ? "" : " · offline");
     info.append(title);
     if (game) info.append(wallPips(game.walls_left[seat], game.walls_per_player, player.color));
 
     row.append(avatar, info);
-    const canKick = state.host === state.you && !isMe;
+    const canKick = !state.local && state.host === state.you && !isMyRow;
     if (canKick) {
       const kick = document.createElement("button");
       kick.className = "kick danger";
@@ -755,6 +847,7 @@ roomInput.onkeydown = (event) => { if (event.key === "Enter") joinRoom(roomInput
 joinInvitedButton.onclick = () => joinRoom(invitedCode.textContent);
 leaveButton.onclick = leaveRoom;
 rematchButton.onclick = () => send({ type: "rematch" });
+undoButton.onclick = () => send({ type: "undo" });
 winRematchButton.onclick = () => send({ type: "rematch" });
 winCloseButton.onclick = () => winDialog.close();
 winDialog.onclick = (event) => { if (event.target === winDialog) winDialog.close(); };
@@ -785,9 +878,23 @@ rulesButton.onclick = () => {
 rulesCloseButton.onclick = () => rulesDialog.close();
 rulesDialog.onclick = (event) => { if (event.target === rulesDialog) rulesDialog.close(); };
 for (const input of [playerName, pawnColor, pawnImage]) input.oninput = saveProfile;
+installHintClose.onclick = () => {
+  writeStorage(INSTALL_HINT_KEY, "yes");
+  installHint.classList.add("hidden");
+};
+addEventListener("online", cameOnline);
+addEventListener("offline", wentOffline);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");  // only on https and localhost
 
 loadProfile();
 fillAvatar(profilePreview, currentProfile());
+showConnectivity();
+
+// iPhones and iPads have no install prompt, so tell people how, until they install or hide the tip.
+const isAppleTouchDevice = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isInstalled = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+const hasHiddenHint = readStorage(INSTALL_HINT_KEY) !== null;
+installHint.classList.toggle("hidden", !isAppleTouchDevice || isInstalled || hasHiddenHint);
 
 const invitedRoom = new URLSearchParams(location.search).get("room");
 if (invitedRoom) {

@@ -49,3 +49,13 @@ def test_rooms_can_be_made_for_two_three_or_four(player_count):
 def test_other_player_counts_are_refused(player_count):
     with pytest.raises(ClientError):
         create_room({"player_count": player_count})
+
+
+@pytest.mark.parametrize("path", ["/", "/local-room.js", "/sw.js", "/manifest.webmanifest", "/icons/logo.svg"])
+def test_static_files_are_served(path):
+    assert server.static_file(path) is not None
+
+
+@pytest.mark.parametrize("path", ["/missing.js", "/../server.py", "/icons/../../server.py", "/icons"])
+def test_nothing_outside_static_is_served(path):
+    assert server.static_file(path) is None
