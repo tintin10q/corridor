@@ -633,6 +633,7 @@ function render() {
   board.style.setProperty("--rotation", ROTATION_BY_SEAT[state.player_count][seenFromSeat]);
   gameScreen.classList.toggle("local", Boolean(state.local));
   undoButton.disabled = !state.can_undo;
+  leaveButton.textContent = state.local ? "End game" : "Leave room";
   const isGameOver = game !== null && game.winner !== null;
   const isHost = state.local || state.host === state.you;
   const isGameRunning = game !== null && !isGameOver;

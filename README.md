@@ -111,7 +111,7 @@ just like a real one on a table.
 
 - **Undo last move** takes back the last move or wall. Only the last one, and only in local mode.
 - The game is saved on the device, so a reload or a closed tab carries on where you were.
-  **Leave room** ends the game and forgets it.
+  **End game** ends the game and forgets it.
 - When the device is offline, local mode is switched on and locked; it unlocks when the network is back.
   During an online game, going offline shows a message and the game reconnects as soon as you are back online.
 
