@@ -38,7 +38,7 @@ python server.py
 The server prints two addresses:
 
 ```
-Quoridor is running. On this computer: http://localhost:8000
+Corridor is running. On this computer: http://localhost:8000
 Others on the same network:            http://192.168.1.23:8000
 ```
 

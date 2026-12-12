@@ -361,13 +361,13 @@ def local_network_address() -> str:
 
 
 async def main() -> None:
-    parser = argparse.ArgumentParser(description="Run the Quoridor server.")
+    parser = argparse.ArgumentParser(description="Run the Corridor server.")
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
 
     async with serve(handle_connection, args.host, args.port, process_request=serve_page) as server:
-        print(f"Quoridor is running. On this computer: http://localhost:{args.port}")
+        print(f"Corridor is running. On this computer: http://localhost:{args.port}")
         print(f"Others on the same network:            http://{local_network_address()}:{args.port}")
         await server.serve_forever()
 
