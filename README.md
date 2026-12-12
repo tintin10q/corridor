@@ -59,6 +59,25 @@ If others can't open the page:
      ([install cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)).
      Share the `https://….trycloudflare.com` link it prints; websockets work through it.
 
+## Run it on Cloudflare Workers
+
+The `cloudflare/` folder has the same server in TypeScript for [Cloudflare Workers](https://developers.cloudflare.com/workers/),
+so the game can live on a public address without a laptop. It serves the same `static/index.html`.
+Each room is a [Durable Object](https://developers.cloudflare.com/durable-objects/) named after its room code,
+using the [WebSocket Hibernation API](https://developers.cloudflare.com/durable-objects/best-practices/websockets/),
+so an idle room costs next to nothing. Rooms nobody is connected to are cleared after a day.
+
+Needs Node.js 20 or newer.
+
+```shell
+cd cloudflare
+npm install
+npm run dev        # http://localhost:8787
+npm run deploy     # asks you to log in to Cloudflare the first time
+```
+
+The Python server stays the one to use at the camp without internet; both servers speak the same protocol.
+
 ## How to play
 
 - Pick a name and a colour, or paste an image link to use a picture as your pawn
@@ -78,7 +97,7 @@ If others can't open the page:
   and end the room, which sends everyone back to the main page. If the host leaves, the next player
   (preferring one who is online) becomes host. The room disappears once the last player leaves.
 
-Rooms live in memory, so restarting the server ends all games.
+With the Python server, rooms live in memory, so restarting it ends all games.
 
 ## Development
 
@@ -91,3 +110,16 @@ python -m pytest
 - `server.py` serves the page, manages rooms and relays moves. The server checks every move,
   and sends each player the moves and walls that are legal for them.
 - `static/index.html` is the whole client.
+- `cloudflare/src/game.ts` and `cloudflare/src/room.ts` are ports of `game.py` and the room logic in `server.py`;
+  change both sides together. `cloudflare/src/server.ts` is the Durable Object that holds a room's sockets,
+  and `cloudflare/src/index.ts` is the Worker that routes `/ws` and `/qr.svg` to the right room.
+
+Testing the Cloudflare version:
+
+```sh
+cd cloudflare
+npm test             # the rules and room logic, including a port of tests/test_game.py
+npm run check        # type check
+npm run dev          # then, from the repository root, run the websocket tests against it:
+QUORIDOR_TEST_URL=ws://127.0.0.1:8787 python -m pytest tests/test_rooms.py
+```
