@@ -1,5 +1,5 @@
 {
-  "name": "quoridor-cloudflare",
+  "name": "corridor-cloudflare",
   "private": true,
   "type": "module",
   "scripts": {
