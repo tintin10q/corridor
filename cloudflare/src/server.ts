@@ -31,7 +31,8 @@ const ROOM_KEY = "room";
 // Rooms nobody is connected to are cleared after a day, so storage does not fill with old games.
 const ABANDONED_ROOM_LIFETIME_MS = 24 * 60 * 60 * 1000;
 const CLOSE_NORMAL = 1000;
-const QR_CODE_CACHE_CONTROL = "public, max-age=31536000, immutable";
+// One day covers a game; nobody needs the picture afterwards, so it need not stay on their device.
+const QR_CODE_CACHE_CONTROL = "public, max-age=86400, immutable";
 
 interface SocketAttachment {
   code: string;
