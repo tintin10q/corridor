@@ -13,7 +13,7 @@
     <rect x="352" y="352" width="120" height="120" rx="14"/>
   </g>
   <rect x="164" y="40" width="28" height="276" rx="8" fill="#000" opacity="0.25" transform="translate(0 5)"/>
-  <rect x="164" y="40" width="28" height="276" rx="8" fill="#f6e7c8"/>
+  <rect x="164" y="40" width="28" height="276" rx="8" fill="#2a9d8f"/>
   <circle cx="256" cy="263" r="54" fill="#000" opacity="0.25"/>
   <circle cx="256" cy="256" r="54" fill="#2a9d8f"/>
   <circle cx="238" cy="238" r="14" fill="#fff" opacity="0.35"/>
