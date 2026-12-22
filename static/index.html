@@ -174,6 +174,10 @@
   }
   #statusLine.ended { background: var(--accent); color: white; border-radius: 10px; padding: 10px; font-size: 1.3rem; }
   .player.winner { border-color: gold; }
+  #winDialog { min-width: min(320px, calc(100vw - 32px)); }
+  #winDialog h2 { margin: 12px 0 4px; font-size: 1.6rem; }
+  #winAvatar { width: 88px; height: 88px; margin: 0 auto; box-shadow: 0 0 0 4px gold, 0 0 18px 4px gold; }
+  #winButtons { justify-content: center; margin-top: 16px; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   #rulesDialog {
     border: 1px solid var(--border); border-radius: 12px;
@@ -287,7 +291,7 @@
 
   <section id="gameScreen" class="hidden">
     <div>
-      <p id="statusLine" role="status"></p>
+      <p id="statusLine"></p>
       <div id="board"></div>
       <p id="gameError" class="error" style="text-align:center"></p>
     </div>
@@ -322,6 +326,16 @@
   <img id="qrImage" alt="QR code with the join link" width="280" height="280">
   <p id="qrLink" class="muted"></p>
   <button id="qrCloseButton" class="primary">Close</button>
+</dialog>
+
+<dialog id="winDialog">
+  <div id="winAvatar" class="avatar"></div>
+  <h2 id="winTitle"></h2>
+  <p class="muted" style="margin:0">The game is over. Anyone can start a new game.</p>
+  <div id="winButtons" class="row">
+    <button id="winRematchButton" class="primary">Play again</button>
+    <button id="winCloseButton">Look at the board</button>
+  </div>
 </dialog>
 
 <dialog id="rulesDialog">
@@ -513,9 +527,7 @@ function handleMessage(message) {
     latestState = message;
     gameError.textContent = "";
     render();
-    if (isOver(message) && !isOver(previousState)) {
-      playEndSound(message.local || isMe(message, message.game.winner));
-    }
+    announceGameEnd(previousState, message);
   }
 }
 
@@ -558,6 +570,7 @@ function returnToLobby(reason) {
   currentRoom = null;
   latestState = null;
   socket = null;
+  winDialog.close();
   history.replaceState(null, "", location.pathname);
   gameScreen.classList.add("hidden");
   lobby.classList.remove("hidden");
@@ -570,6 +583,14 @@ function kickPlayer(seat) {
   if (confirm(`Remove ${name} from the room?`)) send({ type: "kick", seat });
 }
 
+function restartGame() {
+  send({ type: "restart" });
+}
+
+function endRoom() {
+  send({ type: "end_room" });
+}
+
 // ----- game end -----
 
 /** In local mode the board always shows the seat whose turn it is, and nobody is "you". */
@@ -579,6 +600,18 @@ function isMe(state, seat) {
 
 function isOver(state) {
   return state?.game?.winner != null;  // covers a missing game and a game without winner
+}
+
+function announceGameEnd(previousState, state) {
+  const hasJustEnded = isOver(state) && !isOver(previousState);
+  if (!isOver(state)) winDialog.close();  // a new game started
+  if (!hasJustEnded) return;
+  const winner = state.players[state.game.winner];
+  const isMyWin = isMe(state, state.game.winner);
+  fillAvatar(winAvatar, winner);
+  winTitle.textContent = isMyWin ? "You won! 🎉" : `${winner.name} won! 🏆`;
+  winDialog.showModal();
+  playEndSound(isMyWin || state.local);
 }
 
 function playEndSound(isWinner) {
@@ -835,8 +868,11 @@ joinInvitedButton.onclick = () => joinRoom(invitedCode.textContent);
 leaveButton.onclick = leaveRoom;
 rematchButton.onclick = () => send({ type: "rematch" });
 undoButton.onclick = () => send({ type: "undo" });
-restartButton.onclick = () => send({ type: "restart" });
-endRoomButton.onclick = () => send({ type: "end_room" });
+winRematchButton.onclick = () => send({ type: "rematch" });
+winCloseButton.onclick = () => winDialog.close();
+winDialog.onclick = (event) => { if (event.target === winDialog) winDialog.close(); };
+restartButton.onclick = restartGame;
+endRoomButton.onclick = endRoom;
 copyButton.onclick = async () => {
   try {
     await navigator.clipboard.writeText(shareLink.value);
