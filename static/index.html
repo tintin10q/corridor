@@ -584,11 +584,11 @@ function kickPlayer(seat) {
 }
 
 function restartGame() {
-  if (confirm("Restart the game for everyone?")) send({ type: "restart" });
+  send({ type: "restart" });
 }
 
 function endRoom() {
-  if (confirm("End the room? Everyone goes back to the main page.")) send({ type: "end_room" });
+  send({ type: "end_room" });
 }
 
 // ----- game end -----
