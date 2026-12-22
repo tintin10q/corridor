@@ -20,12 +20,16 @@
     --cell-hover: #e7c7a3;
     --groove: #5e3720;
     --wall: #f6e7c8;
+    --wordmark: #000;
+    --wordmark-dot: #df8212;
     --accent: #2a9d8f;
     --danger: #c0392b;
     --border: #e2d6c4;
   }
   @media (prefers-color-scheme: dark) {
     :root {
+      --wordmark: #fff1d4;
+      --wordmark-dot: #ffb63e;
       --bg: #1b1612;
       --panel: #26201a;
       --text: #f1e8dc;
@@ -46,7 +50,6 @@
     color: var(--text);
   }
   main { max-width: 980px; margin: 0 auto; padding: 16px; }
-  h1 { margin: 8px 0 16px; font-size: 1.8rem; letter-spacing: 0.02em; }
   .panel {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -190,8 +193,9 @@
   #rulesDialog h3 { margin: 16px 0 4px; font-size: 1rem; }
   #rulesDialog ul { margin: 4px 0; padding-left: 20px; }
   #rulesDialog li { margin: 3px 0; }
-  h1 { display: flex; align-items: center; gap: 10px; }
+  h1 { margin: 8px 0 16px; min-width: 0; display: flex; align-items: center; gap: 10px; }
   h1 img { width: 40px; height: 40px; }
+  h1 svg { width: 168px; min-width: 0; height: auto; }
   .switch { display: flex; gap: 12px; align-items: center; min-height: 48px; -webkit-tap-highlight-color: transparent; font-size: 1rem; color: var(--text); margin: 0 0 8px; cursor: pointer; }
   .switch input {
     appearance: none; -webkit-appearance: none;
@@ -221,7 +225,23 @@
 <body>
 <main>
   <header>
-    <h1><img src="/icons/logo.svg" alt="">Corridor</h1>
+    <h1>
+      <img src="/icons/logo.svg" alt="">
+      <svg viewBox="150 20 416 83" role="img" aria-label="Corridor">
+        <g stroke="var(--wordmark)" stroke-width="14" fill="none" stroke-linejoin="round">
+          <path d="M208 47Q204 31 184 31Q159 31 159 58V67Q159 94 184 94Q204 94 208 78"/>
+          <rect x="229" y="48" width="43" height="46" rx="20"/>
+          <path d="M296 94V48m0 22q0-22 24-22"/>
+          <path d="M339 94V48m0 22q0-22 24-22"/>
+          <path d="M382 48V94"/>
+          <rect x="406" y="48" width="43" height="46" rx="20"/>
+          <path d="M449 24V94"/>
+          <rect x="473" y="48" width="43" height="46" rx="20"/>
+          <path d="M540 94V48m0 22q0-22 24-22"/>
+        </g>
+        <circle cx="382" cy="30" r="8" fill="var(--wordmark-dot)"/>
+      </svg>
+    </h1>
     <button id="rulesButton">Rules</button>
   </header>
 
