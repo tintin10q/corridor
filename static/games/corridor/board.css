@@ -1,0 +1,61 @@
+/* The Corridor board: squares, gaps, pawns and walls. The page itself is styled in index.html. */
+
+#board {
+  --rotation: 0deg;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr 0.22fr) 1fr;
+  grid-template-rows: repeat(8, 1fr 0.22fr) 1fr;
+  aspect-ratio: 1;
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 2.5%;
+  background: var(--board);
+  border-radius: 12px;
+  transform: rotate(var(--rotation));
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.cell {
+  position: relative;
+  background: var(--cell);
+  border-radius: 6%;
+  display: grid;
+  place-items: center;
+}
+.cell.legal { cursor: pointer; }
+.cell.legal::after {
+  content: ""; width: 30%; height: 30%; border-radius: 50%;
+  background: var(--move-color); opacity: 0.55;
+}
+.cell.legal:hover { background: var(--cell-hover); }
+.pawn {
+  position: absolute; inset: 9%;
+  border-radius: 50%;
+  border: 3px solid var(--pawn-color);
+  background: var(--pawn-color);
+  overflow: hidden;
+  transform: rotate(calc(-1 * var(--rotation)));
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+  z-index: 2;
+}
+.pawn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.groove { border-radius: 3px; z-index: 1; }
+.groove.active { cursor: pointer; }
+.wall { background: var(--wall-color, var(--wall)); border-radius: 4px; z-index: 3; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); pointer-events: none; }
+.wall.preview { opacity: 0.75; }
+.wall.preview.invalid { background: var(--danger); opacity: 0.45; }
+
+.wall-pips { display: flex; gap: 3px; margin-top: 4px; flex-wrap: wrap; }
+.wall-pips span { width: 14px; height: 5px; border-radius: 2px; background: var(--wall-color, var(--wall)); border: 1px solid var(--groove); }
+.wall-pips span.used { opacity: 0.2; }
+#board.ended { pointer-events: none; }
+#board.ended .cell { background: color-mix(in srgb, var(--cell) 55%, black); box-shadow: none !important; }
+#board.ended .wall { opacity: 0.6; }
+#board.ended .pawn { opacity: 0.45; }
+#board.ended .pawn.winner { opacity: 1; z-index: 4; animation: winner-glow 1.2s ease-in-out infinite alternate; }
+@keyframes winner-glow {
+  from { box-shadow: 0 0 0 3px gold, 0 0 8px 2px gold; }
+  to { box-shadow: 0 0 0 4px gold, 0 0 22px 8px gold; }
+}

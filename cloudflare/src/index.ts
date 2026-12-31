@@ -7,9 +7,9 @@
  *   /qr.svg?room=CODE  the room's join link as a QR code
  */
 
-import { MAY_CREATE_HEADER, ROOM_CODE_HEADER, ROOM_CODE_TAKEN } from "./server";
+import { MAY_CREATE_HEADER, ROOM_CODE_HEADER, ROOM_CODE_TAKEN } from "./backbone/server";
 
-export { RoomServer } from "./server";
+export { RoomServer } from "./backbone/server";
 
 const ROOM_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const ROOM_CODE_LENGTH = 4;

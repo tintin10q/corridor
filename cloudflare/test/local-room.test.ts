@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { build } from "esbuild";
 import { describe, expect, test } from "vitest";
 
-import { LOCAL_ROOM, LocalRoom } from "../src/local-room";
+import { LOCAL_ROOM, LocalRoom } from "../src/backbone/local-room";
 
 interface Reply {
   type: string;
@@ -100,7 +100,7 @@ describe("local mode", () => {
     const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
     const banner = packageJson.scripts["build:client"].match(/--banner:js="(.*)"/)[1];
     const result = await build({
-      entryPoints: ["src/local-room.ts"],
+      entryPoints: ["src/backbone/local-room.ts"],
       bundle: true,
       format: "esm",
       target: "es2022",

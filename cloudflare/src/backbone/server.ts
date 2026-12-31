@@ -11,13 +11,14 @@ import { DurableObject } from "cloudflare:workers";
 import { renderSVG } from "uqr";
 
 import { assert } from "./assert";
+import { ClientError, type Message } from "./message";
 import {
-  ClientError,
   type Dismissal,
-  type Message,
   type RoomData,
+  type SavedRoom,
   applyAction,
   newRoom,
+  restoreRoom,
   seatOf,
   stateFor,
   takeSeat,
@@ -74,7 +75,8 @@ export class RoomServer extends DurableObject<Env> {
   // ----- storage -----
 
   loadRoom(): RoomData | null {
-    return this.ctx.storage.kv.get<RoomData>(ROOM_KEY) ?? null;
+    const saved = this.ctx.storage.kv.get<SavedRoom>(ROOM_KEY);
+    return saved === undefined ? null : restoreRoom(saved);
   }
 
   saveRoom(room: RoomData): void {

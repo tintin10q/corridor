@@ -1,7 +1,7 @@
 // A port of tests/test_game.py, so both rule implementations are held to the same cases.
 import { describe, expect, test } from "vitest";
 
-import { type Cell, Game, HORIZONTAL, VERTICAL, type Wall, blockedEdges } from "../src/game";
+import { type Cell, Game, HORIZONTAL, VERTICAL, type Wall, blockedEdges } from "../src/games/corridor/game";
 
 const h = (row: number, col: number): Wall => ({ row, col, orientation: HORIZONTAL });
 const v = (row: number, col: number): Wall => ({ row, col, orientation: VERTICAL });

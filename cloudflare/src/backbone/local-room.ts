@@ -2,14 +2,16 @@
  * Local mode: a room that lives in the browser, where everyone plays on one device.
  *
  * To index.html it looks like the game's WebSocket (send, onopen, onmessage, readyState),
- * so the page needs no second code path. Behind it run the same room.ts and game.ts as the
- * Cloudflare server, so the rules exist once in TypeScript.
+ * so the page needs no second code path. Behind it run the same rooms and rules as on the
+ * Cloudflare server, so they exist once in TypeScript.
  *
  * `npm run build:client` bundles this file into static/local-room.js.
  */
 
 import { assert } from "./assert";
-import { ClientError, DEFAULT_COLORS, type Message, type RoomData, applyAction, newRoom, stateFor, takeSeat } from "./room";
+import { rulesOf } from "../games";
+import { ClientError, type Message } from "./message";
+import { DEFAULT_COLORS, type RoomData, applyAction, isMove, newRoom, restoreRoom, stateFor, takeSeat } from "./room";
 
 /** The room code of a local game. Server room codes have 4 letters, so this one never clashes. */
 export const LOCAL_ROOM = "LOCAL";
@@ -32,6 +34,10 @@ interface SavedGame {
 
 function tokenOf(seat: number): string {
   return `seat-${seat}`;
+}
+
+function seatOnTurn(room: RoomData): number {
+  return room.game === null ? 0 : rulesOf(room.gameId).currentPlayer(room.game);
 }
 
 function copyOf(room: RoomData): RoomData {
@@ -89,7 +95,8 @@ export class LocalRoom {
       this.reply({ type: "removed", message: "The local game is no longer saved on this device." });
       return;
     }
-    this.saved = JSON.parse(text);
+    const { room, beforeLastTurn }: SavedGame = JSON.parse(text);
+    this.saved = { room: restoreRoom(room), beforeLastTurn: beforeLastTurn && restoreRoom(beforeLastTurn) };
     this.joined();
   }
 
@@ -98,11 +105,10 @@ export class LocalRoom {
     this.saveAndShow();
   }
 
-  /** Moves and walls are made by whoever's turn it is; everything else by the host, seat 0. */
+  /** Moves are made by whoever's turn it is; everything else by the host, seat 0. */
   private act(saved: SavedGame, message: Message): void {
-    const game = saved.room.game;
-    const isTurn = message.type === "move" || message.type === "wall";
-    const token = isTurn && game !== null ? tokenOf(game.current) : HOST_TOKEN;
+    const isTurn = isMove(message);
+    const token = isTurn ? tokenOf(seatOnTurn(saved.room)) : HOST_TOKEN;
     const before = copyOf(saved.room);
     applyAction(saved.room, token, message, this.everyone(saved.room));
     saved.beforeLastTurn = isTurn ? before : null;
@@ -126,7 +132,7 @@ export class LocalRoom {
     return new Set(room.players.map((player) => player.token));
   }
 
-  /** Show the board from the seat whose turn it is, so their moves and walls are clickable. */
+  /** Show the board from the seat whose turn it is, so their moves are clickable. */
   private saveAndShow(): void {
     const saved = this.saved;
     assert(saved !== null, "there is a game to show");
@@ -135,8 +141,7 @@ export class LocalRoom {
     } catch {
       // A full or blocked storage only costs resuming after a reload.
     }
-    const viewer = saved.room.game?.current ?? 0;
-    const state = stateFor(saved.room, viewer, this.everyone(saved.room));
+    const state = stateFor(saved.room, seatOnTurn(saved.room), this.everyone(saved.room));
     this.reply({ ...state, local: true, can_undo: saved.beforeLastTurn !== null });
   }
 

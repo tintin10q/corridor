@@ -51,7 +51,7 @@ def test_other_player_counts_are_refused(player_count):
         create_room({"player_count": player_count})
 
 
-@pytest.mark.parametrize("path", ["/", "/local-room.js", "/sw.js", "/manifest.webmanifest", "/icons/logo.svg"])
+@pytest.mark.parametrize("path", ["/", "/page.js", "/games/corridor/board.css", "/local-room.js", "/sw.js", "/manifest.webmanifest", "/icons/logo.svg"])
 def test_static_files_are_served(path):
     assert server.static_file(path) is not None
 

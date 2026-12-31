@@ -8,7 +8,7 @@
     "types": "wrangler types",
     "check": "wrangler types && tsc --noEmit",
     "test": "vitest run",
-    "build:client": "esbuild src/local-room.ts --bundle --format=esm --target=es2022 --outfile=../static/local-room.js --banner:js=\"// Generated from cloudflare/src/local-room.ts by npm run build:client. Do not edit.\"",
+    "build:client": "esbuild src/backbone/local-room.ts --bundle --format=esm --target=es2022 --outfile=../static/local-room.js --banner:js=\"// Generated from cloudflare/src/backbone/local-room.ts by npm run build:client. Do not edit.\"",
     "build:icons": "pwa-assets-generator"
   },
   "dependencies": {

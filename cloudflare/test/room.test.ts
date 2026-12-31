@@ -1,16 +1,17 @@
 import { describe, expect, test } from "vitest";
 
+import { ClientError } from "../src/backbone/message";
 import {
-  ClientError,
   DEFAULT_COLORS,
   type RoomData,
   applyAction,
   cleanProfile,
   newRoom,
   removePlayer,
+  restoreRoom,
   stateFor,
   takeSeat,
-} from "../src/room";
+} from "../src/backbone/room";
 
 const nobodyConnected = new Set<string>();
 
@@ -59,6 +60,11 @@ describe("rooms", () => {
     expect(room.players).toHaveLength(2);
   });
 
+  test("a room saved before there were several games is a Corridor room", () => {
+    const { gameId, ...savedRoom } = roomWith(2, "A", "B");
+    expect(restoreRoom(savedRoom)).toEqual({ ...savedRoom, gameId: "corridor" });
+  });
+
   test("host passes to a connected player over an offline one", () => {
     const room = roomWith(4, "Host", "Offline", "Online");
     removePlayer(room, "token-0", new Set(["token-0", "token-2"]));
@@ -77,7 +83,7 @@ describe("rooms", () => {
   test("moves are checked and malformed ones refused", () => {
     const room = roomWith(2, "A", "B");
     applyAction(room, "token-0", { type: "move", row: 7, col: 4 }, nobodyConnected);
-    expect(room.game?.pawns[0]).toEqual([7, 4]);
+    expect(room.game).toMatchObject({ pawns: [[7, 4], [0, 4]] });
     expect(() => applyAction(room, "token-0", { type: "move", row: 6, col: 4 }, nobodyConnected)).toThrow("not your turn");
     expect(() => applyAction(room, "token-1", { type: "move", row: "x" }, nobodyConnected)).toThrow("Malformed");
     expect(() => applyAction(room, "token-1", { type: "dance" }, nobodyConnected)).toThrow("Unknown action");

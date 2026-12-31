@@ -12,7 +12,9 @@
  *   - a vertical wall at (r, c) separates columns c and c+1 for rows r and r+1.
  */
 
-import { assert } from "./assert";
+import { assert } from "../../backbone/assert";
+import { IllegalAction } from "../../backbone/message";
+import type { GameView } from "../../backbone/rules";
 
 export const BOARD_SIZE = 9;
 export const WALL_GRID_SIZE = BOARD_SIZE - 1;
@@ -62,12 +64,7 @@ const SEATS_BY_PLAYER_COUNT: Record<number, readonly Seat[]> = {
 
 export const WALLS_PER_PLAYER: Record<number, number> = { 2: 10, 3: 7, 4: 5 };
 
-export function isPlayerCount(value: unknown): value is 2 | 3 | 4 {
-  return value === 2 || value === 3 || value === 4;
-}
-
-/** A player tried something the rules do not allow. The message is shown to them. */
-export class IllegalAction extends Error {}
+export const PLAYER_COUNTS = [2, 3, 4];
 
 function hasReachedGoal(seat: Seat, cell: Cell): boolean {
   return cell[seat.goalAxis] === seat.goalValue;
@@ -140,6 +137,17 @@ export interface GameData {
   winner: number | null;
 }
 
+/** The game as the client expects it: the same shape as Game.to_dict in game.py. */
+export interface CorridorView extends GameView {
+  pawns: Cell[];
+  goals: { axis: number; value: number }[];
+  walls: PlacedWall[];
+  walls_left: number[];
+  walls_per_player: number;
+  legal_moves: Cell[];
+  legal_walls: Wall[];
+}
+
 export class Game {
   readonly playerCount: number;
   readonly seats: readonly Seat[];
@@ -151,7 +159,7 @@ export class Game {
   winner: number | null = null;
 
   constructor(playerCount: number, firstPlayer = 0) {
-    assert(isPlayerCount(playerCount), `player count ${playerCount}`);
+    assert(PLAYER_COUNTS.includes(playerCount), `player count ${playerCount}`);
     assert(0 <= firstPlayer && firstPlayer < playerCount, `first player ${firstPlayer}`);
     this.playerCount = playerCount;
     this.seats = SEATS_BY_PLAYER_COUNT[playerCount];
@@ -304,8 +312,7 @@ export class Game {
 
   // ----- what the client sees -----
 
-  /** The game as the client expects it: the same shape as Game.to_dict in game.py. */
-  viewFor(viewer: number): object {
+  viewFor(viewer: number): CorridorView {
     const isViewersTurn = viewer === this.current && this.winner === null;
     return {
       pawns: this.pawns,
