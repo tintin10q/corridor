@@ -1,19 +1,20 @@
 /**
- * Rooms, seats and host controls, without any networking: the Durable Object in server.ts
+ * Rooms, seats and host controls for any game, without any networking: the Durable Object in server.ts
  * loads a RoomData from storage, calls these functions, saves it and sends the results.
  * This mirrors the Room logic in server.py; keep the two in step.
  */
 
 import { assert } from "./assert";
-import { Game, type GameData, HORIZONTAL, IllegalAction, VERTICAL, isPlayerCount } from "./game";
+import { DEFAULT_GAME, type GameId, rulesOf } from "../games";
+import { ClientError, type Message } from "./message";
 
 export const MAX_NAME_LENGTH = 20;
 export const MAX_IMAGE_URL_LENGTH = 1000;
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/;
 export const DEFAULT_COLORS = ["#e63946", "#457b9d", "#2a9d8f", "#8a5cc7"];
 
-/** A request we refuse. The message is shown to the player. */
-export class ClientError extends Error {}
+const HOST_ACTIONS = ["kick", "restart", "end_room"];
+const ROOM_ACTIONS = [...HOST_ACTIONS, "leave", "rematch"];
 
 export interface Player {
   token: string;
@@ -23,11 +24,12 @@ export interface Player {
 }
 
 export interface RoomData {
+  gameId: GameId;
   code: string;
   playerCount: number;
   players: Player[];
   hostToken: string | null;
-  game: GameData | null;
+  game: unknown; // what the game's rules made in setup or play; null while waiting for players
   gamesPlayed: number;
 }
 
@@ -37,13 +39,27 @@ export interface Dismissal {
   message: string;
 }
 
-// Messages come straight from JSON.parse, so every field is checked before use.
-export type Message = Record<string, unknown>;
+/** Rooms saved before there were several games do not name theirs. */
+export type SavedRoom = Omit<RoomData, "gameId"> & Partial<Pick<RoomData, "gameId">>;
+
+export function restoreRoom(saved: SavedRoom): RoomData {
+  return { ...saved, gameId: saved.gameId ?? DEFAULT_GAME };
+}
+
+/** Everything a room does not handle itself is a move in its game. */
+export function isMove(message: Message): boolean {
+  return !ROOM_ACTIONS.includes(String(message.type));
+}
 
 export function newRoom(code: string, message: Message): RoomData {
-  const playerCount = message.player_count;
-  if (!isPlayerCount(playerCount)) throw new ClientError("A game is for 2, 3 or 4 players.");
-  return { code, playerCount, players: [], hostToken: null, game: null, gamesPlayed: 0 };
+  const gameId = DEFAULT_GAME;
+  const { playerCounts } = rulesOf(gameId);
+  const playerCount = playerCounts.find((count) => count === message.player_count);
+  if (playerCount === undefined) {
+    const choices = new Intl.ListFormat("en-GB", { type: "disjunction" }).format(playerCounts.map(String));
+    throw new ClientError(`A game is for ${choices} players.`);
+  }
+  return { gameId, code, playerCount, players: [], hostToken: null, game: null, gamesPlayed: 0 };
 }
 
 export function cleanProfile(message: Message, seat: number, takenColors: Set<string>): Omit<Player, "token"> {
@@ -71,7 +87,7 @@ export function seatOf(room: RoomData, token: string): number {
 
 export function startGame(room: RoomData): void {
   const firstPlayer = room.gamesPlayed % room.playerCount;
-  room.game = new Game(room.playerCount, firstPlayer).toData();
+  room.game = rulesOf(room.gameId).setup(room.playerCount, firstPlayer);
   room.gamesPlayed += 1;
 }
 
@@ -124,32 +140,10 @@ function applyHostAction(room: RoomData, token: string, message: Message, connec
   return [{ token: target.token, message: "The host removed you from the room." }];
 }
 
-function toInteger(value: unknown): number {
-  const number = Number(value);
-  if (value === null || value === "" || !Number.isInteger(number)) throw new ClientError("Malformed action.");
-  return number;
-}
-
-function applyGameAction(room: RoomData, token: string, message: Message): void {
+function applyMove(room: RoomData, token: string, message: Message): void {
   if (room.game === null) throw new ClientError("Waiting for all players to join.");
-  const seat = seatOf(room, token);
-  const game = Game.fromData(room.game);
-  try {
-    if (message.type === "move") {
-      game.move(seat, [toInteger(message.row), toInteger(message.col)]);
-    } else if (message.type === "wall") {
-      const orientation = message.orientation;
-      const isOrientation = orientation === HORIZONTAL || orientation === VERTICAL;
-      if (!isOrientation) throw new IllegalAction("That is not a wall position.");
-      game.placeWall(seat, { row: toInteger(message.row), col: toInteger(message.col), orientation });
-    } else {
-      throw new ClientError(`Unknown action '${String(message.type)}'.`);
-    }
-  } catch (error) {
-    if (error instanceof IllegalAction) throw new ClientError(error.message);
-    throw error;
-  }
-  room.game = game.toData();
+  const rules = rulesOf(room.gameId);
+  room.game = rules.play(room.game, seatOf(room, token), rules.parseMove(message));
 }
 
 /** Apply what a seated player asked for. Returns who must leave the room because of it. */
@@ -159,15 +153,15 @@ export function applyAction(room: RoomData, token: string, message: Message, con
     removePlayer(room, token, connectedTokens);
     return [{ token, message: "You left the room." }];
   }
-  const isHostAction = kind === "kick" || kind === "restart" || kind === "end_room";
+  const isHostAction = HOST_ACTIONS.includes(String(kind));
   if (isHostAction) return applyHostAction(room, token, message, connectedTokens);
   if (kind === "rematch") {
-    const isGameOver = room.game !== null && room.game.winner !== null;
+    const isGameOver = room.game !== null && rulesOf(room.gameId).winner(room.game) !== null;
     if (!isGameOver) throw new ClientError("You can only start a new game once this one is over.");
     startGame(room);
     return [];
   }
-  applyGameAction(room, token, message);
+  applyMove(room, token, message);
   return [];
 }
 
@@ -186,6 +180,6 @@ export function stateFor(room: RoomData, seat: number, connectedTokens: Set<stri
       image: player.image,
       connected: connectedTokens.has(player.token),
     })),
-    game: room.game === null ? null : Game.fromData(room.game).viewFor(seat),
+    game: room.game === null ? null : rulesOf(room.gameId).viewFor(room.game, seat),
   };
 }

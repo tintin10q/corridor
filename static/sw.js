@@ -5,7 +5,10 @@
 const CACHE = "corridor-v1";
 const APP_FILES = [
   "/",
+  "/page.js",
   "/local-room.js",
+  "/games/corridor/board.js",
+  "/games/corridor/board.css",
   "/manifest.webmanifest",
   "/icons/logo.svg",
   "/icons/favicon.ico",

@@ -1,11 +1,22 @@
-// Generated from cloudflare/src/local-room.ts by npm run build:client. Do not edit.
+// Generated from cloudflare/src/backbone/local-room.ts by npm run build:client. Do not edit.
 
-// src/assert.ts
+// src/backbone/assert.ts
 function assert(condition, message) {
   if (!condition) throw new Error(`Assertion failed: ${message}`);
 }
 
-// src/game.ts
+// src/backbone/message.ts
+var ClientError = class extends Error {
+};
+var IllegalAction = class extends ClientError {
+};
+function toInteger(value) {
+  const number = Number(value);
+  if (value === null || value === "" || !Number.isInteger(number)) throw new ClientError("Malformed action.");
+  return number;
+}
+
+// src/games/corridor/game.ts
 var BOARD_SIZE = 9;
 var WALL_GRID_SIZE = BOARD_SIZE - 1;
 var HORIZONTAL = "h";
@@ -27,11 +38,7 @@ var SEATS_BY_PLAYER_COUNT = {
   4: [BOTTOM, LEFT_SEAT, TOP, RIGHT_SEAT]
 };
 var WALLS_PER_PLAYER = { 2: 10, 3: 7, 4: 5 };
-function isPlayerCount(value) {
-  return value === 2 || value === 3 || value === 4;
-}
-var IllegalAction = class extends Error {
-};
+var PLAYER_COUNTS = [2, 3, 4];
 function hasReachedGoal(seat, cell) {
   return cell[seat.goalAxis] === seat.goalValue;
 }
@@ -90,7 +97,7 @@ var Game = class _Game {
   current;
   winner = null;
   constructor(playerCount, firstPlayer = 0) {
-    assert(isPlayerCount(playerCount), `player count ${playerCount}`);
+    assert(PLAYER_COUNTS.includes(playerCount), `player count ${playerCount}`);
     assert(0 <= firstPlayer && firstPlayer < playerCount, `first player ${firstPlayer}`);
     this.playerCount = playerCount;
     this.seats = SEATS_BY_PLAYER_COUNT[playerCount];
@@ -223,7 +230,6 @@ var Game = class _Game {
     this.current = (this.current + 1) % this.playerCount;
   }
   // ----- what the client sees -----
-  /** The game as the client expects it: the same shape as Game.to_dict in game.py. */
   viewFor(viewer) {
     const isViewersTurn = viewer === this.current && this.winner === null;
     return {
@@ -240,17 +246,72 @@ var Game = class _Game {
   }
 };
 
-// src/room.ts
+// src/games/corridor/rules.ts
+var corridorRules = {
+  playerCounts: PLAYER_COUNTS,
+  setup(playerCount, firstPlayer) {
+    return new Game(playerCount, firstPlayer).toData();
+  },
+  currentPlayer(state) {
+    return state.current;
+  },
+  winner(state) {
+    return state.winner;
+  },
+  parseMove(message) {
+    if (message.type === "move") {
+      return { type: "move", target: [toInteger(message.row), toInteger(message.col)] };
+    }
+    if (message.type === "wall") {
+      const orientation = message.orientation;
+      const isOrientation = orientation === HORIZONTAL || orientation === VERTICAL;
+      if (!isOrientation) throw new IllegalAction("That is not a wall position.");
+      return { type: "wall", wall: { row: toInteger(message.row), col: toInteger(message.col), orientation } };
+    }
+    throw new ClientError(`Unknown action '${String(message.type)}'.`);
+  },
+  play(state, seat, move) {
+    const game = Game.fromData(state);
+    if (move.type === "move") game.move(seat, move.target);
+    else game.placeWall(seat, move.wall);
+    return game.toData();
+  },
+  viewFor(state, seat) {
+    return Game.fromData(state).viewFor(seat);
+  }
+};
+
+// src/games/index.ts
+var GAMES = {
+  corridor: corridorRules
+};
+var DEFAULT_GAME = "corridor";
+function rulesOf(gameId) {
+  return GAMES[gameId];
+}
+
+// src/backbone/room.ts
 var MAX_NAME_LENGTH = 20;
 var MAX_IMAGE_URL_LENGTH = 1e3;
 var COLOR_PATTERN = /^#[0-9a-f]{6}$/;
 var DEFAULT_COLORS = ["#e63946", "#457b9d", "#2a9d8f", "#8a5cc7"];
-var ClientError = class extends Error {
-};
+var HOST_ACTIONS = ["kick", "restart", "end_room"];
+var ROOM_ACTIONS = [...HOST_ACTIONS, "leave", "rematch"];
+function restoreRoom(saved) {
+  return { ...saved, gameId: saved.gameId ?? DEFAULT_GAME };
+}
+function isMove(message) {
+  return !ROOM_ACTIONS.includes(String(message.type));
+}
 function newRoom(code, message) {
-  const playerCount = message.player_count;
-  if (!isPlayerCount(playerCount)) throw new ClientError("A game is for 2, 3 or 4 players.");
-  return { code, playerCount, players: [], hostToken: null, game: null, gamesPlayed: 0 };
+  const gameId = DEFAULT_GAME;
+  const { playerCounts } = rulesOf(gameId);
+  const playerCount = playerCounts.find((count) => count === message.player_count);
+  if (playerCount === void 0) {
+    const choices = new Intl.ListFormat("en-GB", { type: "disjunction" }).format(playerCounts.map(String));
+    throw new ClientError(`A game is for ${choices} players.`);
+  }
+  return { gameId, code, playerCount, players: [], hostToken: null, game: null, gamesPlayed: 0 };
 }
 function cleanProfile(message, seat, takenColors) {
   const name = String(message.name ?? "").trim().slice(0, MAX_NAME_LENGTH) || `Player ${seat + 1}`;
@@ -272,7 +333,7 @@ function seatOf(room, token) {
 }
 function startGame(room) {
   const firstPlayer = room.gamesPlayed % room.playerCount;
-  room.game = new Game(room.playerCount, firstPlayer).toData();
+  room.game = rulesOf(room.gameId).setup(room.playerCount, firstPlayer);
   room.gamesPlayed += 1;
 }
 function takeSeat(room, message, newToken) {
@@ -315,31 +376,10 @@ function applyHostAction(room, token, message, connectedTokens) {
   removePlayer(room, target.token, connectedTokens);
   return [{ token: target.token, message: "The host removed you from the room." }];
 }
-function toInteger(value) {
-  const number = Number(value);
-  if (value === null || value === "" || !Number.isInteger(number)) throw new ClientError("Malformed action.");
-  return number;
-}
-function applyGameAction(room, token, message) {
+function applyMove(room, token, message) {
   if (room.game === null) throw new ClientError("Waiting for all players to join.");
-  const seat = seatOf(room, token);
-  const game = Game.fromData(room.game);
-  try {
-    if (message.type === "move") {
-      game.move(seat, [toInteger(message.row), toInteger(message.col)]);
-    } else if (message.type === "wall") {
-      const orientation = message.orientation;
-      const isOrientation = orientation === HORIZONTAL || orientation === VERTICAL;
-      if (!isOrientation) throw new IllegalAction("That is not a wall position.");
-      game.placeWall(seat, { row: toInteger(message.row), col: toInteger(message.col), orientation });
-    } else {
-      throw new ClientError(`Unknown action '${String(message.type)}'.`);
-    }
-  } catch (error) {
-    if (error instanceof IllegalAction) throw new ClientError(error.message);
-    throw error;
-  }
-  room.game = game.toData();
+  const rules = rulesOf(room.gameId);
+  room.game = rules.play(room.game, seatOf(room, token), rules.parseMove(message));
 }
 function applyAction(room, token, message, connectedTokens) {
   const kind = message.type;
@@ -347,15 +387,15 @@ function applyAction(room, token, message, connectedTokens) {
     removePlayer(room, token, connectedTokens);
     return [{ token, message: "You left the room." }];
   }
-  const isHostAction = kind === "kick" || kind === "restart" || kind === "end_room";
+  const isHostAction = HOST_ACTIONS.includes(String(kind));
   if (isHostAction) return applyHostAction(room, token, message, connectedTokens);
   if (kind === "rematch") {
-    const isGameOver = room.game !== null && room.game.winner !== null;
+    const isGameOver = room.game !== null && rulesOf(room.gameId).winner(room.game) !== null;
     if (!isGameOver) throw new ClientError("You can only start a new game once this one is over.");
     startGame(room);
     return [];
   }
-  applyGameAction(room, token, message);
+  applyMove(room, token, message);
   return [];
 }
 function stateFor(room, seat, connectedTokens) {
@@ -372,11 +412,11 @@ function stateFor(room, seat, connectedTokens) {
       image: player.image,
       connected: connectedTokens.has(player.token)
     })),
-    game: room.game === null ? null : Game.fromData(room.game).viewFor(seat)
+    game: room.game === null ? null : rulesOf(room.gameId).viewFor(room.game, seat)
   };
 }
 
-// src/local-room.ts
+// src/backbone/local-room.ts
 var LOCAL_ROOM = "LOCAL";
 var SAVE_KEY = "corridor-local-game";
 var COLOR_NAMES = ["Red", "Blue", "Green", "Purple"];
@@ -384,6 +424,9 @@ var HOST_TOKEN = tokenOf(0);
 var WEBSOCKET_OPEN = 1;
 function tokenOf(seat) {
   return `seat-${seat}`;
+}
+function seatOnTurn(room) {
+  return room.game === null ? 0 : rulesOf(room.gameId).currentPlayer(room.game);
 }
 function copyOf(room) {
   return JSON.parse(JSON.stringify(room));
@@ -434,18 +477,18 @@ var LocalRoom = class {
       this.reply({ type: "removed", message: "The local game is no longer saved on this device." });
       return;
     }
-    this.saved = JSON.parse(text);
+    const { room, beforeLastTurn } = JSON.parse(text);
+    this.saved = { room: restoreRoom(room), beforeLastTurn: beforeLastTurn && restoreRoom(beforeLastTurn) };
     this.joined();
   }
   joined() {
     this.reply({ type: "joined", room: LOCAL_ROOM, seat: 0, token: HOST_TOKEN, join_url: "" });
     this.saveAndShow();
   }
-  /** Moves and walls are made by whoever's turn it is; everything else by the host, seat 0. */
+  /** Moves are made by whoever's turn it is; everything else by the host, seat 0. */
   act(saved, message) {
-    const game = saved.room.game;
-    const isTurn = message.type === "move" || message.type === "wall";
-    const token = isTurn && game !== null ? tokenOf(game.current) : HOST_TOKEN;
+    const isTurn = isMove(message);
+    const token = isTurn ? tokenOf(seatOnTurn(saved.room)) : HOST_TOKEN;
     const before = copyOf(saved.room);
     applyAction(saved.room, token, message, this.everyone(saved.room));
     saved.beforeLastTurn = isTurn ? before : null;
@@ -465,7 +508,7 @@ var LocalRoom = class {
   everyone(room) {
     return new Set(room.players.map((player) => player.token));
   }
-  /** Show the board from the seat whose turn it is, so their moves and walls are clickable. */
+  /** Show the board from the seat whose turn it is, so their moves are clickable. */
   saveAndShow() {
     const saved = this.saved;
     assert(saved !== null, "there is a game to show");
@@ -473,8 +516,7 @@ var LocalRoom = class {
       this.storage.setItem(SAVE_KEY, JSON.stringify(saved));
     } catch {
     }
-    const viewer = saved.room.game?.current ?? 0;
-    const state = stateFor(saved.room, viewer, this.everyone(saved.room));
+    const state = stateFor(saved.room, seatOnTurn(saved.room), this.everyone(saved.room));
     this.reply({ ...state, local: true, can_undo: saved.beforeLastTurn !== null });
   }
   reply(message) {

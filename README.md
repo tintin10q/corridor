@@ -132,16 +132,19 @@ python -m pytest
 - `game.py` holds the rules and knows nothing about networking.
 - `server.py` serves the page, manages rooms and relays moves. The server checks every move,
   and sends each player the moves and walls that are legal for them.
-- `static/index.html` is the whole client. `static/sw.js` is the service worker and `static/manifest.webmanifest`
+- `static/index.html` and `static/page.js` are the page around the board: lobby, players, dialogs and the connection.
+  `static/games/corridor/` draws the board and holds the text of the rules popup. `static/sw.js` is the service worker and `static/manifest.webmanifest`
   the app manifest.
-- `cloudflare/src/local-room.ts` is local mode: it runs `room.ts` and `game.ts` in the browser behind the same
+- `cloudflare/src/backbone/` is shared by every game and `cloudflare/src/games/` has a folder per game. A game supplies
+  the `GameRules` in `backbone/rules.ts` and is listed in `games/index.ts`; the rooms know nothing else about it.
+- `cloudflare/src/backbone/local-room.ts` is local mode: it runs the same rooms and rules in the browser behind the same
   interface as a WebSocket, so the page talks to it like to a server. `npm run build:client` bundles it into
   `static/local-room.js`, which is committed so the Python server needs no Node.js; a test fails when it is out of date.
 - `static/icons/logo.svg` is the logo. `npm run build:icons` makes the app icons from it
   ([@vite-pwa/assets-generator](https://vite-pwa-org.netlify.app/assets-generator/), settings in
   `cloudflare/pwa-assets.config.ts`). `static/screenshots/` holds the screenshots in the manifest.
-- `cloudflare/src/game.ts` and `cloudflare/src/room.ts` are ports of `game.py` and the room logic in `server.py`;
-  change both sides together. `cloudflare/src/server.ts` is the Durable Object that holds a room's sockets,
+- `cloudflare/src/games/corridor/game.ts` and `cloudflare/src/backbone/room.ts` are ports of `game.py` and the room logic in `server.py`;
+  change both sides together. `cloudflare/src/backbone/server.ts` is the Durable Object that holds a room's sockets,
   and `cloudflare/src/index.ts` is the Worker that routes `/ws` and `/qr.svg` to the right room.
 
 Testing the Cloudflare version:
